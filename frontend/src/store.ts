@@ -176,6 +176,7 @@ const sanitizeConnectionConfig = (value: unknown): ConnectionConfig => {
     password: savePassword ? toTrimmedString(raw.password) : '',
     savePassword,
     database: toTrimmedString(raw.database),
+    useUGBK: !!raw.useUGBK,
     useSSH: !!raw.useSSH,
     ssh,
     useProxy: !!raw.useProxy,

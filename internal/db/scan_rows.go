@@ -5,6 +5,9 @@ import (
 )
 
 func scanRows(rows *sql.Rows) ([]map[string]interface{}, []string, error) {
+	return scanRowsV2(false, rows)
+}
+func scanRowsV2(useUGBK bool, rows *sql.Rows) ([]map[string]interface{}, []string, error) {
 	columns, err := rows.Columns()
 	if err != nil {
 		return nil, nil, err
@@ -34,7 +37,7 @@ func scanRows(rows *sql.Rows) ([]map[string]interface{}, []string, error) {
 			if colTypes != nil && i < len(colTypes) && colTypes[i] != nil {
 				dbTypeName = colTypes[i].DatabaseTypeName()
 			}
-			entry[col] = normalizeQueryValueWithDBType(values[i], dbTypeName)
+			entry[col] = normalizeQueryValueWithDBTypeV2(useUGBK, values[i], dbTypeName)
 		}
 		resultData = append(resultData, entry)
 	}

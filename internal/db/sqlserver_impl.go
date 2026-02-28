@@ -79,6 +79,7 @@ func (s *SqlServerDB) Connect(config connection.ConnectionConfig) error {
 		localConfig := config
 		localConfig.Host = host
 		localConfig.Port = port
+		localConfig.UseUGBK = false
 		localConfig.UseSSH = false
 
 		dsn = s.getDSN(localConfig)

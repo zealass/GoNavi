@@ -314,6 +314,7 @@ func (m *MongoDB) Connect(config connection.ConnectionConfig) error {
 		localConfig := runConfig
 		localConfig.Host = host
 		localConfig.Port = port
+		localConfig.UseUGBK = false
 		localConfig.UseSSH = false
 		localConfig.URI = ""
 		localConfig.Hosts = []string{normalizeMongoAddress(host, port)}

@@ -27,6 +27,7 @@ type ConnectionConfig struct {
 	Password             string      `json:"password"`
 	SavePassword         bool        `json:"savePassword,omitempty"` // Persist password in saved connection
 	Database             string      `json:"database"`
+	UseUGBK              bool        `json:"useUGBK"`
 	UseSSH               bool        `json:"useSSH"`
 	SSH                  SSHConfig   `json:"ssh"`
 	UseProxy             bool        `json:"useProxy,omitempty"`

@@ -58,6 +58,7 @@ const ConnectionModal: React.FC<{
   const [form] = Form.useForm();
   const [loading, setLoading] = useState(false);
   const [useSSH, setUseSSH] = useState(false);
+  const [useUGBK, setuseUGBK] = useState(false);
   const [useProxy, setUseProxy] = useState(false);
   const [dbType, setDbType] = useState('mysql');
   const [step, setStep] = useState(1); // 1: Select Type, 2: Configure
@@ -651,6 +652,7 @@ const ConnectionModal: React.FC<{
                   includeDatabases: initialValues.includeDatabases,
                   includeRedisDatabases: initialValues.includeRedisDatabases,
                   useSSH: config.useSSH,
+                  useUGBK: config.useUGBK,
                   sshHost: config.ssh?.host,
                   sshPort: config.ssh?.port,
                   sshUser: config.ssh?.user,
@@ -680,6 +682,7 @@ const ConnectionModal: React.FC<{
                   mongoReplicaUser: config.mongoReplicaUser || '',
                   mongoReplicaPassword: config.mongoReplicaPassword || ''
               });
+              setuseUGBK(config.useUGBK || false);
               setUseSSH(config.useSSH || false);
               setUseProxy(config.useProxy || false);
               setDbType(configType);
@@ -691,6 +694,7 @@ const ConnectionModal: React.FC<{
               // Create mode: Start at step 1
               setStep(1);
               form.resetFields();
+              setuseUGBK(false);
               setUseSSH(false);
               setUseProxy(false);
               setDbType('mysql');
@@ -741,6 +745,7 @@ const ConnectionModal: React.FC<{
 
       setLoading(false);
       form.resetFields();
+        setuseUGBK(false);
       setUseSSH(false);
       setUseProxy(false);
       setDbType('mysql');
@@ -988,6 +993,7 @@ const ConnectionModal: React.FC<{
           password: keepPassword ? (mergedValues.password || "") : "",
           savePassword: savePassword,
           database: mergedValues.database || "",
+          useUGBK: !!mergedValues.useUGBK,
           useSSH: !!mergedValues.useSSH,
           ssh: sshConfig,
           useProxy: effectiveUseProxy,
@@ -1024,6 +1030,7 @@ const ConnectionModal: React.FC<{
 
       const defaultPort = getDefaultPortByType(type);
       if (isFileDatabaseType(type)) {
+          setuseUGBK(false);
           setUseSSH(false);
           setUseProxy(false);
           form.setFieldsValue({
@@ -1032,6 +1039,7 @@ const ConnectionModal: React.FC<{
               user: '',
               password: '',
               database: '',
+              useUGBK: false,
               useSSH: false,
               sshHost: '',
               sshPort: 22,
@@ -1202,6 +1210,7 @@ const ConnectionModal: React.FC<{
             port: 3306,
             database: '',
             user: 'root',
+            useUGBK: false,
             useSSH: false,
             sshPort: 22,
             useProxy: false,
@@ -1230,6 +1239,7 @@ const ConnectionModal: React.FC<{
             if (changed.uri !== undefined || changed.type !== undefined) {
                 setUriFeedback(null);
             }
+            if (changed.useUGBK !== undefined) setuseUGBK(changed.useUGBK);
             if (changed.useSSH !== undefined) setUseSSH(changed.useSSH);
             if (changed.useProxy !== undefined) setUseProxy(changed.useProxy);
             if (changed.proxyType !== undefined) {
@@ -1352,6 +1362,9 @@ const ConnectionModal: React.FC<{
 
         {(dbType === 'mysql' || dbType === 'mariadb' || dbType === 'diros' || dbType === 'sphinx') && (
         <>
+            <Form.Item name="useUGBK" valuePropName="checked" label="UGBK模式" style={{ marginBottom: 0 }}>
+                <Checkbox>使用gbk字符集处理mysql中utf8字符数据（CHAR、VARCHAR、TEXT字段，SQL语句），限测试环境使用</Checkbox>
+            </Form.Item>
             <Form.Item name="mysqlTopology" label="连接模式">
                 <Select
                     options={[

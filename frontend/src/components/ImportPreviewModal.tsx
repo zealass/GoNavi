@@ -103,6 +103,7 @@ const ImportPreviewModal: React.FC<ImportPreviewModalProps> = ({
                 port: Number(conn.config.port),
                 password: conn.config.password || '',
                 database: conn.config.database || '',
+                useUGBK: conn.config.useUGBK || false,
                 useSSH: conn.config.useSSH || false,
                 ssh: conn.config.ssh || { host: '', port: 22, user: '', password: '', keyPath: '' }
             };

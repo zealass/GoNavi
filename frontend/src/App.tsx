@@ -312,63 +312,63 @@ function App() {
       }
   }, []);
 
-  const checkForUpdates = React.useCallback(async (silent: boolean) => {
-      if (updateCheckInFlightRef.current) return;
-      updateCheckInFlightRef.current = true;
-      if (!silent) {
-          setAboutUpdateStatus('正在检查更新...');
-      }
-      const res = await (window as any).go.app.App.CheckForUpdates();
-      updateCheckInFlightRef.current = false;
-      if (!res?.success) {
-          if (!silent) {
-              message.error('检查更新失败: ' + (res?.message || '未知错误'));
-              setAboutUpdateStatus('检查更新失败: ' + (res?.message || '未知错误'));
-          }
-          return;
-      }
-      const info: UpdateInfo = res.data;
-      if (!info) return;
-      setLastUpdateInfo(info);
-      if (info.hasUpdate) {
-          const localDownloaded = updateDownloadedVersionRef.current === info.latestVersion;
-          const hasDownloaded = Boolean(info.downloaded) || localDownloaded;
-          if (hasDownloaded) {
-              const downloadPath = info.downloadPath || updateDownloadMetaRef.current?.downloadPath || '';
-              updateDownloadedVersionRef.current = info.latestVersion;
-              updateDownloadMetaRef.current = {
-                  ...(updateDownloadMetaRef.current || {}),
-                  info,
-                  downloadPath: downloadPath || undefined,
-              };
-          } else {
-              if (updateDownloadedVersionRef.current !== info.latestVersion) {
-                  updateDownloadMetaRef.current = null;
-              }
-          }
-          const statusText = hasDownloaded
-              ? `发现新版本 ${info.latestVersion}（已下载，待重启安装）`
-              : `发现新版本 ${info.latestVersion}（未下载）`;
-          if (!silent) {
-              message.info(`发现新版本 ${info.latestVersion}`);
-              setAboutUpdateStatus(statusText);
-          }
-          if (silent && isAboutOpen) {
-              setAboutUpdateStatus(statusText);
-          }
-          if (silent && !isAboutOpen && updateMutedVersionRef.current !== info.latestVersion && updateNotifiedVersionRef.current !== info.latestVersion) {
-              updateNotifiedVersionRef.current = info.latestVersion;
-              setIsAboutOpen(true);
-          }
-      } else if (!silent) {
-          const text = `当前已是最新版本（${info.currentVersion || '未知'}）`;
-          message.success(text);
-          setAboutUpdateStatus(text);
-      } else if (silent && isAboutOpen) {
-          const text = `当前已是最新版本（${info.currentVersion || '未知'}）`;
-          setAboutUpdateStatus(text);
-      }
-  }, [downloadUpdate]);
+  // const checkForUpdates = React.useCallback(async (silent: boolean) => {
+  //     if (updateCheckInFlightRef.current) return;
+  //     updateCheckInFlightRef.current = true;
+  //     if (!silent) {
+  //         setAboutUpdateStatus('正在检查更新...');
+  //     }
+  //     const res = await (window as any).go.app.App.CheckForUpdates();
+  //     updateCheckInFlightRef.current = false;
+  //     if (!res?.success) {
+  //         if (!silent) {
+  //             message.error('检查更新失败: ' + (res?.message || '未知错误'));
+  //             setAboutUpdateStatus('检查更新失败: ' + (res?.message || '未知错误'));
+  //         }
+  //         return;
+  //     }
+  //     const info: UpdateInfo = res.data;
+  //     if (!info) return;
+  //     setLastUpdateInfo(info);
+  //     if (info.hasUpdate) {
+  //         const localDownloaded = updateDownloadedVersionRef.current === info.latestVersion;
+  //         const hasDownloaded = Boolean(info.downloaded) || localDownloaded;
+  //         if (hasDownloaded) {
+  //             const downloadPath = info.downloadPath || updateDownloadMetaRef.current?.downloadPath || '';
+  //             updateDownloadedVersionRef.current = info.latestVersion;
+  //             updateDownloadMetaRef.current = {
+  //                 ...(updateDownloadMetaRef.current || {}),
+  //                 info,
+  //                 downloadPath: downloadPath || undefined,
+  //             };
+  //         } else {
+  //             if (updateDownloadedVersionRef.current !== info.latestVersion) {
+  //                 updateDownloadMetaRef.current = null;
+  //             }
+  //         }
+  //         const statusText = hasDownloaded
+  //             ? `发现新版本 ${info.latestVersion}（已下载，待重启安装）`
+  //             : `发现新版本 ${info.latestVersion}（未下载）`;
+  //         if (!silent) {
+  //             message.info(`发现新版本 ${info.latestVersion}`);
+  //             setAboutUpdateStatus(statusText);
+  //         }
+  //         if (silent && isAboutOpen) {
+  //             setAboutUpdateStatus(statusText);
+  //         }
+  //         if (silent && !isAboutOpen && updateMutedVersionRef.current !== info.latestVersion && updateNotifiedVersionRef.current !== info.latestVersion) {
+  //             updateNotifiedVersionRef.current = info.latestVersion;
+  //             setIsAboutOpen(true);
+  //         }
+  //     } else if (!silent) {
+  //         const text = `当前已是最新版本（${info.currentVersion || '未知'}）`;
+  //         message.success(text);
+  //         setAboutUpdateStatus(text);
+  //     } else if (silent && isAboutOpen) {
+  //         const text = `当前已是最新版本（${info.currentVersion || '未知'}）`;
+  //         setAboutUpdateStatus(text);
+  //     }
+  // }, [downloadUpdate]);
 
   const loadAboutInfo = React.useCallback(async () => {
       setAboutLoading(true);
@@ -648,18 +648,18 @@ function App() {
       }
   }, [isAboutOpen, lastUpdateInfo, loadAboutInfo]);
 
-  useEffect(() => {
-      const startupTimer = window.setTimeout(() => {
-          checkForUpdates(true);
-      }, 2000);
-      const interval = window.setInterval(() => {
-          checkForUpdates(true);
-      }, 30 * 60 * 1000);
-      return () => {
-          window.clearTimeout(startupTimer);
-          window.clearInterval(interval);
-      };
-  }, [checkForUpdates]);
+  // useEffect(() => {
+  //     const startupTimer = window.setTimeout(() => {
+  //         checkForUpdates(true);
+  //     }, 2000);
+  //     const interval = window.setInterval(() => {
+  //         checkForUpdates(true);
+  //     }, 30 * 60 * 1000);
+  //     return () => {
+  //         window.clearTimeout(startupTimer);
+  //         window.clearInterval(interval);
+  //     };
+  // }, [checkForUpdates]);
 
   useEffect(() => {
       const offDownloadProgress = EventsOn('update:download-progress', (event: UpdateDownloadProgressEvent) => {
@@ -898,17 +898,17 @@ function App() {
             onClose={() => setIsDriverModalOpen(false)}
           />
           <Modal
-            title="关于 GoNavi"
+            title="关于 GoNavi_MYSQL_UGBK"
             open={isAboutOpen}
             onCancel={() => setIsAboutOpen(false)}
             footer={[
-                lastUpdateInfo?.hasUpdate ? (
-                    <Button key="download" icon={<DownloadOutlined />} onClick={() => downloadUpdate(lastUpdateInfo, false)}>下载更新</Button>
-                ) : null,
-                lastUpdateInfo?.hasUpdate ? (
-                    <Button key="mute" onClick={() => { updateMutedVersionRef.current = lastUpdateInfo.latestVersion; setIsAboutOpen(false); }}>本次不再提示</Button>
-                ) : null,
-                <Button key="check" icon={<CloudDownloadOutlined />} onClick={() => checkForUpdates(false)}>检查更新</Button>,
+                // lastUpdateInfo?.hasUpdate ? (
+                //     <Button key="download" icon={<DownloadOutlined />} onClick={() => downloadUpdate(lastUpdateInfo, false)}>下载更新</Button>
+                // ) : null,
+                // lastUpdateInfo?.hasUpdate ? (
+                //     <Button key="mute" onClick={() => { updateMutedVersionRef.current = lastUpdateInfo.latestVersion; setIsAboutOpen(false); }}>本次不再提示</Button>
+                // ) : null,
+                // <Button key="check" icon={<CloudDownloadOutlined />} onClick={() => checkForUpdates(false)}>检查更新</Button>,
                 <Button key="close" type="primary" onClick={() => setIsAboutOpen(false)}>关闭</Button>
             ].filter(Boolean)}
           >
@@ -918,33 +918,35 @@ function App() {
                 </div>
             ) : (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                    <div>版本：{aboutInfo?.version || '未知'}</div>
-                    <div>作者：{aboutInfo?.author || '未知'}</div>
-                    <div>更新状态：{aboutUpdateStatus || '未检查'}</div>
+                    {/*<div>版本：{aboutInfo?.version || '未知'}</div>*/}
+                    <div>修改支持：使用gbk字符集处理mysql中utf8字符数据（CHAR、VARCHAR、TEXT字段，SQL语句），限测试环境使用</div>
+                    {/*<div>作者：{aboutInfo?.author || '未知'}</div>*/}
+                    {/*<div>更新状态：{aboutUpdateStatus || '未检查'}</div>*/}
                     <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                        原始版本：
                         <GithubOutlined />
                         {aboutInfo?.repoUrl ? (
                         <a onClick={(e) => { e.preventDefault(); (window as any).runtime.BrowserOpenURL(aboutInfo.repoUrl); }} href={aboutInfo.repoUrl}>
                             {aboutInfo.repoUrl}
                         </a>
-                    ) : '未知'}
-                </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                    <BugOutlined />
-                    {aboutInfo?.issueUrl ? (
-                        <a onClick={(e) => { e.preventDefault(); (window as any).runtime.BrowserOpenURL(aboutInfo.issueUrl); }} href={aboutInfo.issueUrl}>
-                            {aboutInfo.issueUrl}
-                        </a>
-                    ) : '未知'}
-                </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                    <CloudDownloadOutlined />
-                    {aboutInfo?.releaseUrl ? (
-                        <a onClick={(e) => { e.preventDefault(); (window as any).runtime.BrowserOpenURL(aboutInfo.releaseUrl); }} href={aboutInfo.releaseUrl}>
-                            {aboutInfo.releaseUrl}
-                        </a>
-                    ) : '未知'}
-                </div>
+                        ) : '未知'}
+                    </div>
+                {/*<div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>*/}
+                {/*    <BugOutlined />*/}
+                {/*    {aboutInfo?.issueUrl ? (*/}
+                {/*        <a onClick={(e) => { e.preventDefault(); (window as any).runtime.BrowserOpenURL(aboutInfo.issueUrl); }} href={aboutInfo.issueUrl}>*/}
+                {/*            {aboutInfo.issueUrl}*/}
+                {/*        </a>*/}
+                {/*    ) : '未知'}*/}
+                {/*</div>*/}
+                {/*<div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>*/}
+                {/*    <CloudDownloadOutlined />*/}
+                {/*    {aboutInfo?.releaseUrl ? (*/}
+                {/*        <a onClick={(e) => { e.preventDefault(); (window as any).runtime.BrowserOpenURL(aboutInfo.releaseUrl); }} href={aboutInfo.releaseUrl}>*/}
+                {/*            {aboutInfo.releaseUrl}*/}
+                {/*        </a>*/}
+                {/*    ) : '未知'}*/}
+                {/*</div>*/}
             </div>
             )}
           </Modal>

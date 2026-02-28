@@ -67,6 +67,7 @@ func (t *TDengineDB) Connect(config connection.ConnectionConfig) error {
 		localConfig := config
 		localConfig.Host = host
 		localConfig.Port = port
+		localConfig.UseUGBK = false
 		localConfig.UseSSH = false
 		dsn = t.getDSN(localConfig)
 		logger.Infof("TDengine 通过本地端口转发连接：%s -> %s:%d", forwarder.LocalAddr, config.Host, config.Port)

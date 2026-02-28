@@ -74,6 +74,7 @@ func (h *HighGoDB) Connect(config connection.ConnectionConfig) error {
 		localConfig := config
 		localConfig.Host = host
 		localConfig.Port = port
+		localConfig.UseUGBK = false
 		localConfig.UseSSH = false
 
 		dsn = h.getDSN(localConfig)

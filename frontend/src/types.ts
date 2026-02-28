@@ -22,6 +22,7 @@ export interface ConnectionConfig {
   password?: string;
   savePassword?: boolean;
   database?: string;
+  useUGBK?: boolean;
   useSSH?: boolean;
   ssh?: SSHConfig;
   useProxy?: boolean;

@@ -120,6 +120,7 @@ func (p *PostgresDB) Connect(config connection.ConnectionConfig) error {
 		localConfig := config
 		localConfig.Host = host
 		localConfig.Port = port
+		localConfig.UseUGBK = false
 		localConfig.UseSSH = false // Disable SSH flag for DSN generation
 
 		runConfig = localConfig

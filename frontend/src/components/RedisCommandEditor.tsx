@@ -31,6 +31,7 @@ const RedisCommandEditor: React.FC<RedisCommandEditorProps> = ({ connectionId, r
             ...connection.config,
             port: Number(connection.config.port),
             password: connection.config.password || "",
+            useUGBK: connection.config.useUGBK || false,
             useSSH: connection.config.useSSH || false,
             ssh: connection.config.ssh || { host: "", port: 22, user: "", password: "", keyPath: "" },
             redisDB: redisDB

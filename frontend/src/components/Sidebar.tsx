@@ -695,6 +695,7 @@ const Sidebar: React.FC<{ onEditConnection?: (conn: SavedConnection) => void }> 
           port: Number(conn.config.port),
           password: conn.config.password || "",
           database: conn.config.database || "",
+              useUGBK: conn.config.useUGBK || false,
 	          useSSH: conn.config.useSSH || false,
 	          ssh: conn.config.ssh || { host: "", port: 22, user: "", password: "", keyPath: "" }
 	      };
@@ -791,6 +792,7 @@ const Sidebar: React.FC<{ onEditConnection?: (conn: SavedConnection) => void }> 
           port: Number(conn.config.port),
           password: conn.config.password || "",
           database: conn.config.database || "",
+              useUGBK: conn.config.useUGBK || false,
 	          useSSH: conn.config.useSSH || false,
 	          ssh: conn.config.ssh || { host: "", port: 22, user: "", password: "", keyPath: "" }
 	      };
@@ -1246,6 +1248,7 @@ const Sidebar: React.FC<{ onEditConnection?: (conn: SavedConnection) => void }> 
 	          port: Number(config.port),
 	          password: config.password || "",
 	          database: config.database || "",
+              useUGBK: config.useUGBK || false,
           useSSH: config.useSSH || false,
           ssh: config.ssh || { host: "", port: 22, user: "", password: "", keyPath: "" }
       } as any, dbName, tableName);
@@ -1265,6 +1268,7 @@ const Sidebar: React.FC<{ onEditConnection?: (conn: SavedConnection) => void }> 
           port: Number(config.port),
           password: config.password || "",
           database: config.database || "",
+          useUGBK: config.useUGBK || false,
           useSSH: config.useSSH || false,
           ssh: config.ssh || { host: "", port: 22, user: "", password: "", keyPath: "" }
       } as any, dbName, tableName, format);

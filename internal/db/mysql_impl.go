@@ -13,13 +13,13 @@ import (
 	"GoNavi-Wails/internal/logger"
 	"GoNavi-Wails/internal/ssh"
 	"GoNavi-Wails/internal/utils"
-
 	_ "github.com/go-sql-driver/mysql"
 )
 
 type MySQLDB struct {
 	conn        *sql.DB
 	pingTimeout time.Duration
+	UseUGBK     bool
 }
 
 const defaultMySQLPort = 3306
@@ -241,6 +241,7 @@ func (m *MySQLDB) Connect(config connection.ConnectionConfig) error {
 			continue
 		}
 
+		m.UseUGBK = config.UseUGBK
 		m.conn = db
 		m.pingTimeout = timeout
 		return nil
@@ -276,32 +277,42 @@ func (m *MySQLDB) QueryContext(ctx context.Context, query string) ([]map[string]
 	if m.conn == nil {
 		return nil, nil, fmt.Errorf("connection not open")
 	}
-
+	if m.UseUGBK {
+		tmp := _Utf8ToUGBK([]byte(query))
+		query = string(tmp)
+	}
 	rows, err := m.conn.QueryContext(ctx, query)
 	if err != nil {
 		return nil, nil, err
 	}
 	defer rows.Close()
 
-	return scanRows(rows)
+	return scanRowsV2(m.UseUGBK, rows)
 }
 
 func (m *MySQLDB) Query(query string) ([]map[string]interface{}, []string, error) {
 	if m.conn == nil {
 		return nil, nil, fmt.Errorf("connection not open")
 	}
-
+	if m.UseUGBK {
+		tmp := _Utf8ToUGBK([]byte(query))
+		query = string(tmp)
+	}
 	rows, err := m.conn.Query(query)
 	if err != nil {
 		return nil, nil, err
 	}
 	defer rows.Close()
-	return scanRows(rows)
+	return scanRowsV2(m.UseUGBK, rows)
 }
 
 func (m *MySQLDB) ExecContext(ctx context.Context, query string) (int64, error) {
 	if m.conn == nil {
 		return 0, fmt.Errorf("connection not open")
+	}
+	if m.UseUGBK {
+		tmp := _Utf8ToUGBK([]byte(query))
+		query = string(tmp)
 	}
 	res, err := m.conn.ExecContext(ctx, query)
 	if err != nil {
@@ -313,6 +324,10 @@ func (m *MySQLDB) ExecContext(ctx context.Context, query string) (int64, error) 
 func (m *MySQLDB) Exec(query string) (int64, error) {
 	if m.conn == nil {
 		return 0, fmt.Errorf("connection not open")
+	}
+	if m.UseUGBK {
+		tmp := _Utf8ToUGBK([]byte(query))
+		query = string(tmp)
 	}
 	res, err := m.conn.Exec(query)
 	if err != nil {
@@ -515,7 +530,7 @@ func (m *MySQLDB) ApplyChanges(tableName string, changes connection.ChangeSet) e
 		var args []interface{}
 		for k, v := range pk {
 			wheres = append(wheres, fmt.Sprintf("`%s` = ?", k))
-			args = append(args, normalizeMySQLValueForWrite(k, v, columnTypeMap))
+			args = append(args, normalizeMySQLValueForWrite(m.UseUGBK, k, v, columnTypeMap))
 		}
 		if len(wheres) == 0 {
 			continue
@@ -537,7 +552,7 @@ func (m *MySQLDB) ApplyChanges(tableName string, changes connection.ChangeSet) e
 
 		for k, v := range update.Values {
 			sets = append(sets, fmt.Sprintf("`%s` = ?", k))
-			args = append(args, normalizeMySQLValueForWrite(k, v, columnTypeMap))
+			args = append(args, normalizeMySQLValueForWrite(m.UseUGBK, k, v, columnTypeMap))
 		}
 
 		if len(sets) == 0 {
@@ -547,7 +562,7 @@ func (m *MySQLDB) ApplyChanges(tableName string, changes connection.ChangeSet) e
 		var wheres []string
 		for k, v := range update.Keys {
 			wheres = append(wheres, fmt.Sprintf("`%s` = ?", k))
-			args = append(args, normalizeMySQLValueForWrite(k, v, columnTypeMap))
+			args = append(args, normalizeMySQLValueForWrite(m.UseUGBK, k, v, columnTypeMap))
 		}
 
 		if len(wheres) == 0 {
@@ -571,7 +586,7 @@ func (m *MySQLDB) ApplyChanges(tableName string, changes connection.ChangeSet) e
 		var args []interface{}
 
 		for k, v := range row {
-			normalizedValue, omit := normalizeMySQLValueForInsert(k, v, columnTypeMap)
+			normalizedValue, omit := normalizeMySQLValueForInsert(m.UseUGBK, k, v, columnTypeMap)
 			if omit {
 				continue
 			}
@@ -666,9 +681,14 @@ func (m *MySQLDB) loadColumnTypeMap(tableName string) map[string]string {
 	return result
 }
 
-func normalizeMySQLValueForInsert(columnName string, value interface{}, columnTypeMap map[string]string) (interface{}, bool) {
+func normalizeMySQLValueForInsert(useUGBK bool, columnName string, value interface{}, columnTypeMap map[string]string) (interface{}, bool) {
 	columnType := strings.ToLower(strings.TrimSpace(columnTypeMap[strings.ToLower(strings.TrimSpace(columnName))]))
-	if !isMySQLTemporalColumnType(columnType) {
+	var typ string
+	if !isMySQLTemporalColumnType(columnType, &typ) {
+		if useUGBK && _isStringColumnType(typ) {
+			tmp := _Utf8ToUGBK([]byte(value.(string)))
+			return tmp, false
+		}
 		return value, false
 	}
 	text, ok := value.(string)
@@ -679,9 +699,14 @@ func normalizeMySQLValueForInsert(columnName string, value interface{}, columnTy
 	return normalizeMySQLDateTimeValue(value), false
 }
 
-func normalizeMySQLValueForWrite(columnName string, value interface{}, columnTypeMap map[string]string) interface{} {
+func normalizeMySQLValueForWrite(useUGBK bool, columnName string, value interface{}, columnTypeMap map[string]string) interface{} {
 	columnType := strings.ToLower(strings.TrimSpace(columnTypeMap[strings.ToLower(strings.TrimSpace(columnName))]))
-	if !isMySQLTemporalColumnType(columnType) {
+	var typ string
+	if !isMySQLTemporalColumnType(columnType, &typ) {
+		if useUGBK && _isStringColumnType(typ) {
+			tmp := _Utf8ToUGBK([]byte(value.(string)))
+			return tmp
+		}
 		return value
 	}
 	text, ok := value.(string)
@@ -691,7 +716,7 @@ func normalizeMySQLValueForWrite(columnName string, value interface{}, columnTyp
 	return normalizeMySQLDateTimeValue(value)
 }
 
-func isMySQLTemporalColumnType(columnType string) bool {
+func isMySQLTemporalColumnType(columnType string, typ *string) bool {
 	raw := strings.ToLower(strings.TrimSpace(columnType))
 	if raw == "" {
 		return false
@@ -702,6 +727,9 @@ func isMySQLTemporalColumnType(columnType string) bool {
 	base := raw
 	if idx := strings.IndexAny(base, "( "); idx >= 0 {
 		base = base[:idx]
+	}
+	if typ != nil {
+		*typ = base
 	}
 	return base == "date" || base == "time" || base == "year"
 }

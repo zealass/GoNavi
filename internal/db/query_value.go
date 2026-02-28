@@ -3,6 +3,7 @@ package db
 import (
 	"encoding/hex"
 	"fmt"
+	"golang.org/x/text/encoding/simplifiedchinese"
 	"strings"
 	"unicode"
 	"unicode/utf8"
@@ -16,12 +17,82 @@ func normalizeQueryValue(v interface{}) interface{} {
 
 func normalizeQueryValueWithDBType(v interface{}, databaseTypeName string) interface{} {
 	if b, ok := v.([]byte); ok {
-		return bytesToDisplayValue(b, databaseTypeName)
+		return bytesToDisplayValue(false, b, databaseTypeName)
 	}
 	return v
 }
 
-func bytesToDisplayValue(b []byte, databaseTypeName string) interface{} {
+func normalizeQueryValueWithDBTypeV2(useUGBK bool, v interface{}, databaseTypeName string) interface{} {
+	if b, ok := v.([]byte); ok {
+		return bytesToDisplayValue(useUGBK, b, databaseTypeName)
+	}
+	return v
+}
+
+func _Utf8ToRawBytes(c []byte) []byte {
+	l := len(c)
+	var gbk []byte
+	for i := 0; i < l; i++ {
+		if c[i] < 128 {
+			gbk = append(gbk, c[i])
+		} else if i+1 < l {
+			v := (c[i]&0x3)<<6 + c[i+1]&0x3f //gbk部分字节被utf8编码
+			gbk = append(gbk, v)
+			i++
+		} else {
+			//utf8 error
+		}
+	}
+	return gbk
+}
+func _GbkToUtf8(s []byte) []byte {
+	d, e := simplifiedchinese.GB18030.NewDecoder().Bytes(s)
+	if e != nil {
+		return nil
+	}
+	return d
+}
+func _UGBKToUtf8(c []byte) []byte {
+	tmp := _Utf8ToRawBytes(c)
+	if len(tmp) != 0 {
+		nn := _GbkToUtf8(tmp)
+		return nn
+	}
+	return []byte{}
+}
+
+func _Utf8ToGBK(s []byte) []byte {
+	b, err := simplifiedchinese.GB18030.NewEncoder().Bytes(s)
+	if err != nil {
+		return nil
+	}
+	return b
+}
+func _Utf8ToUGBK(s []byte) []byte {
+	c := _Utf8ToGBK(s)
+	var ugbk []byte
+	l := len(c)
+	for i := 0; i < l; i++ {
+		if c[i] < 128 {
+			ugbk = append(ugbk, c[i])
+		} else {
+			ugbk = append(ugbk, 0xC0|(c[i]>>6))
+			ugbk = append(ugbk, 0x80|(c[i]&0x3f))
+		}
+	}
+	return ugbk
+}
+
+func _isStringColumnType(baseColumnType string) bool {
+	switch baseColumnType {
+	case "char", "CHAR", "varchar", "VARCHAR",
+		"text", "TEXT", "tinytext", "TINYTEXT", "mediumtext", "MEDIUMTEXT", "longtext", "LONGTEXT":
+		return true
+	default:
+		return false
+	}
+}
+func bytesToDisplayValue(useUGBK bool, b []byte, databaseTypeName string) interface{} {
 	if b == nil {
 		return nil
 	}
@@ -40,7 +111,9 @@ func bytesToDisplayValue(b []byte, databaseTypeName string) interface{} {
 			return fmt.Sprintf("%d", u)
 		}
 	}
-
+	if useUGBK && _isStringColumnType(dbType) {
+		b = _UGBKToUtf8(b)
+	}
 	if utf8.Valid(b) {
 		s := string(b)
 		if isMostlyPrintable(s) {

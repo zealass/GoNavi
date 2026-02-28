@@ -88,6 +88,7 @@ const QueryEditor: React.FC<{ tab: TabData }> = ({ tab }) => {
             port: Number(conn.config.port),
             password: conn.config.password || "",
             database: conn.config.database || "",
+            useUGBK: conn.config.useUGBK || false,
             useSSH: conn.config.useSSH || false,
             ssh: conn.config.ssh || { host: "", port: 22, user: "", password: "", keyPath: "" }
           };
@@ -132,6 +133,7 @@ const QueryEditor: React.FC<{ tab: TabData }> = ({ tab }) => {
             port: Number(conn.config.port),
             password: conn.config.password || "",
             database: conn.config.database || "",
+            useUGBK: conn.config.useUGBK || false,
             useSSH: conn.config.useSSH || false,
             ssh: conn.config.ssh || { host: "", port: 22, user: "", password: "", keyPath: "" }
           };
@@ -247,6 +249,7 @@ const QueryEditor: React.FC<{ tab: TabData }> = ({ tab }) => {
                       port: Number(conn.config.port),
                       password: conn.config.password || "",
                       database: conn.config.database || "",
+                      useUGBK: conn.config.useUGBK || false,
                       useSSH: conn.config.useSSH || false,
                       ssh: conn.config.ssh || { host: "", port: 22, user: "", password: "", keyPath: "" }
                   };
@@ -962,7 +965,7 @@ const QueryEditor: React.FC<{ tab: TabData }> = ({ tab }) => {
       return selected;
   };
 
-  const handleRun = async () => {
+  const handleRun = async (sqlStr = "") => {
     if (!query.trim()) return;
     if (!currentDb) {
         message.error("请先选择数据库");
@@ -983,19 +986,34 @@ const QueryEditor: React.FC<{ tab: TabData }> = ({ tab }) => {
         port: Number(conn.config.port),
         password: conn.config.password || "",
         database: conn.config.database || "",
+        useUGBK: conn.config.useUGBK || false,
         useSSH: conn.config.useSSH || false,
         ssh: conn.config.ssh || { host: "", port: 22, user: "", password: "", keyPath: "" }
     };
 
     try {
-        const rawSQL = getSelectedSQL() || query;
-        const statements = splitSQLStatements(rawSQL);
-        if (statements.length === 0) {
-            message.info('没有可执行的 SQL。');
-            setResultSets([]);
-            setActiveResultKey('');
-            return;
+        let statements : string[] = [];
+        if (sqlStr && sqlStr.length != 0) {
+            statements = splitSQLStatements(sqlStr);
+        }else{
+            const selSQL = getSelectedSQL();
+            const rawSQL = selSQL || query;
+            statements = splitSQLStatements(rawSQL);
+            if (statements.length === 0) {
+                message.info('没有可执行的 SQL。');
+                setResultSets([]);
+                setActiveResultKey('');
+                return;
+            }
+            // if ((statements.length > 1) && !selSQL){
+            //     message.info('查询包含多语句且未明确框选时，不执行查询和刷新');
+            //     setResultSets([]);
+            //     setActiveResultKey('');
+            //     return;
+            // }
         }
+
+        const isReadOnly = statements.length > 1;
 
         const nextResultSets: ResultSet[] = [];
         const maxRows = Number(queryOptions?.maxRows) || 0;
@@ -1099,15 +1117,15 @@ const QueryEditor: React.FC<{ tab: TabData }> = ({ tab }) => {
                 .then((resCols: any) => {
                     if (runSeqRef.current !== runSeq) return;
                     if (!resCols?.success) {
-                        setResultSets(prev => prev.map(rs => rs.key === resultKey ? { ...rs, pkLoading: false, readOnly: false } : rs));
+                        setResultSets(prev => prev.map(rs => rs.key === resultKey ? { ...rs, pkLoading: false, readOnly: isReadOnly } : rs));
                         return;
                     }
                     const primaryKeys = (resCols.data as ColumnDefinition[]).filter(c => c.key === 'PRI').map(c => c.name);
-                    setResultSets(prev => prev.map(rs => rs.key === resultKey ? { ...rs, pkColumns: primaryKeys, pkLoading: false, readOnly: false } : rs));
+                    setResultSets(prev => prev.map(rs => rs.key === resultKey ? { ...rs, pkColumns: primaryKeys, pkLoading: false, readOnly: isReadOnly } : rs));
                 })
                 .catch(() => {
                     if (runSeqRef.current !== runSeq) return;
-                    setResultSets(prev => prev.map(rs => rs.key === resultKey ? { ...rs, pkLoading: false, readOnly: false } : rs));
+                    setResultSets(prev => prev.map(rs => rs.key === resultKey ? { ...rs, pkLoading: false, readOnly: isReadOnly } : rs));
                 });
         });
 
@@ -1248,7 +1266,7 @@ const QueryEditor: React.FC<{ tab: TabData }> = ({ tab }) => {
                 ]}
             />
         </Tooltip>
-        <Button type="primary" icon={<PlayCircleOutlined />} onClick={handleRun} loading={loading}>
+        <Button type="primary" icon={<PlayCircleOutlined />} onClick={() => handleRun("")} loading={loading}>
           运行
         </Button>
         <Button icon={<SaveOutlined />} onClick={() => {
@@ -1336,7 +1354,8 @@ const QueryEditor: React.FC<{ tab: TabData }> = ({ tab }) => {
                               dbName={currentDb}
                               connectionId={currentConnectionId}
                               pkColumns={rs.pkColumns}
-                              onReload={handleRun}
+                              onReload={() => handleRun(rs.sql)}
+                              // onReload={handleRun}
                               readOnly={rs.readOnly}
                           />
                       </div>

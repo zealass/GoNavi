@@ -735,6 +735,7 @@ const DataGrid: React.FC<DataGridProps> = ({
           port: Number(conn.config.port),
           password: conn.config.password || "",
           database: conn.config.database || "",
+          useUGBK: conn.config.useUGBK || false,
           useSSH: conn.config.useSSH || false,
           ssh: conn.config.ssh || { host: "", port: 22, user: "", password: "", keyPath: "" }
       };
@@ -2020,7 +2021,8 @@ const DataGrid: React.FC<DataGridProps> = ({
           ...conn.config, 
           port: Number(conn.config.port), 
           password: conn.config.password || "", 
-          database: conn.config.database || "", 
+          database: conn.config.database || "",
+          useUGBK: conn.config.useUGBK || false,
           useSSH: conn.config.useSSH || false, 
           ssh: conn.config.ssh || { host: "", port: 22, user: "", password: "", keyPath: "" } 
       };
@@ -2119,6 +2121,7 @@ const DataGrid: React.FC<DataGridProps> = ({
           port: Number(conn.config.port),
           password: conn.config.password || "",
           database: conn.config.database || "",
+          useUGBK: conn.config.useUGBK || false,
           useSSH: conn.config.useSSH || false,
           ssh: conn.config.ssh || { host: "", port: 22, user: "", password: "", keyPath: "" }
       };
@@ -2403,14 +2406,14 @@ const DataGrid: React.FC<DataGridProps> = ({
     <div className={`${gridId}${cellEditMode ? ' cell-edit-mode' : ''} data-grid-root`} style={{ flex: '1 1 auto', height: '100%', overflow: 'hidden', padding: 0, display: 'flex', flexDirection: 'column', minHeight: 0, minWidth: 0, background: bgContent }}>
 		       {/* Toolbar */}
 		        <div className="data-grid-toolbar-scroll" style={{ padding: '8px', borderBottom: '1px solid #eee', display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'nowrap', minWidth: 0, overflowX: 'auto', overflowY: 'hidden', scrollbarGutter: 'stable', WebkitOverflowScrolling: 'touch' }}>
-	            {onReload && <Button icon={<ReloadOutlined />} disabled={loading} onClick={() => {
+	            {canModifyData && onReload && <Button icon={<ReloadOutlined />} disabled={loading} onClick={() => {
 	                setAddedRows([]);
 	                setModifiedRows({});
 	               setDeletedRowKeys(new Set());
 	               setSelectedRowKeys([]);
 	               onReload();
 	           }}>刷新</Button>}
-	           {tableName && <Button icon={<ImportOutlined />} onClick={handleImport}>导入</Button>}
+	           {canModifyData && tableName && <Button icon={<ImportOutlined />} onClick={handleImport}>导入</Button>}
 	           {tableName && <Dropdown menu={{ items: exportMenu }}><Button icon={<ExportOutlined />}>导出 <DownOutlined /></Button></Dropdown>}
 	           
 	           {canModifyData && (
